@@ -1,0 +1,75 @@
+@startuml sequence-schedule
+
+title Schedule Session Creation and Viewing Sequence
+' Matches GET/POST /schedule endpoint implementation
+' Last sync: 2026-02-03
+
+actor Admin
+actor Teacher
+actor Student
+participant "Frontend\n(React SPA)" as FE
+participant "Backend API\n(Express)" as API
+participant "Auth Middleware\n(JWT)" as Auth
+participant "Schedule Router" as Router
+participant "Prisma ORM" as DB
+
+== Admin Creates Schedule ==
+Admin -> FE: Navigate to Schedule
+FE -> API: POST /schedule {classGroupId, subjectId, teacherId, startAt, endAt}
+API -> Auth: Verify JWT token
+Auth --> API: User context (role: ADMIN)
+Router -> DB: Create ScheduleSession
+DB --> Router: Session created
+Router --> API: Success
+API --> FE: 201 Created + Session data
+FE --> Admin: Session displayed
+
+== Teacher Creates Schedule (Own Assignment) ==
+Teacher -> FE: Navigate to Schedule
+FE -> API: POST /schedule {classGroupId, subjectId, teacherId, startAt, endAt}
+API -> Auth: Verify JWT token
+Auth --> API: User context (role: TEACHER, teacherId)
+
+Router -> Router: Verify teacherId matches own
+Router -> DB: Check TeachingAssignment exists
+DB --> Router: Assignment found
+
+alt Has assignment
+  Router -> DB: Create ScheduleSession
+  DB --> Router: Session created
+  API --> FE: 201 Created
+else No assignment
+  API --> FE: 403 Forbidden
+end
+
+== Teacher Views Schedule (Only Assigned) ==
+Teacher -> FE: View Schedule page
+FE -> API: GET /schedule
+API -> Auth: Verify token
+Auth --> API: User context (TEACHER, teacherId)
+Router -> DB: SELECT * FROM schedule WHERE teacherId = ?
+DB --> Router: Teacher sessions only
+API --> FE: Filtered sessions
+FE --> Teacher: Display own sessions
+
+== Student Views Schedule (Only Own Class) ==
+Student -> FE: View Schedule page
+FE -> API: GET /schedule
+API -> Auth: Verify token
+Auth --> API: User context (STUDENT, classGroupId)
+Router -> DB: SELECT * FROM schedule WHERE classGroupId = ?
+DB --> Router: Class sessions only
+API --> FE: Filtered sessions
+FE --> Student: Display class schedule
+
+== Admin Views Schedule (All) ==
+Admin -> FE: View Schedule page
+FE -> API: GET /schedule
+API -> Auth: Verify token
+Auth --> API: User context (ADMIN)
+Router -> DB: SELECT * FROM schedule
+DB --> Router: All sessions
+API --> FE: All sessions
+FE --> Admin: Display complete schedule
+
+@enduml

@@ -1,0 +1,15 @@
+{
+  "name": "school-app-e2e",
+  "version": "1.0.0",
+  "description": "E2E tests for School Management App",
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "test:debug": "playwright test --debug",
+    "test:report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.41.0",
+    "@types/node": "^20.11.0"
+  }
+}

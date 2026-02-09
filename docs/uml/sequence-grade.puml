@@ -1,0 +1,65 @@
+@startuml sequence-grade
+
+title Grade Creation Sequence
+' Matches POST /grades endpoint implementation
+' Last sync: 2026-02-03
+
+actor Teacher
+participant "Frontend\n(React SPA)" as FE
+participant "Backend API\n(Express)" as API
+participant "Auth Middleware\n(JWT)" as Auth
+participant "Grade Router" as Router
+participant "Prisma ORM" as DB
+
+== Authentication ==
+Teacher -> FE: Login with credentials
+FE -> API: POST /auth/login
+API -> DB: Find user by email
+DB --> API: User data
+API -> API: Verify password hash
+API --> FE: JWT Token + User info
+FE -> FE: Store token in localStorage
+
+== Grade Creation ==
+Teacher -> FE: Navigate to Grade Entry
+FE -> API: GET /students (Authorization: Bearer token)
+API -> Auth: Verify JWT token
+Auth --> API: User context (role: TEACHER)
+API -> DB: Fetch students
+DB --> API: Student list
+API --> FE: Students data
+
+FE -> API: GET /subjects (Authorization: Bearer token)
+API -> Auth: Verify JWT token
+Auth --> API: User context
+API -> DB: Fetch subjects
+DB --> API: Subject list
+API --> FE: Subjects data
+
+Teacher -> FE: Fill grade form (student, subject, value, type)
+FE -> FE: Validate grade value (0-20)
+
+FE -> API: POST /grades {studentId, subjectId, value, type}
+API -> Auth: Verify JWT token
+Auth --> API: User context with teacherId
+
+API -> Router: Process grade creation
+Router -> DB: Get student's classGroupId
+DB --> Router: Student with classGroup
+
+Router -> DB: Check TeachingAssignment (teacherId + classGroupId + subjectId)
+DB --> Router: Assignment found
+
+alt Assignment exists
+  Router -> DB: Create Grade record
+  DB --> Router: Grade created
+  Router --> API: Success response
+  API --> FE: 201 Created + Grade data
+  FE --> Teacher: "Grade created successfully"
+else No assignment
+  Router --> API: 403 Forbidden
+  API --> FE: Error response
+  FE --> Teacher: "Not authorized to grade this student for this subject"
+end
+
+@enduml

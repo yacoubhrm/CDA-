@@ -1,0 +1,100 @@
+@startuml usecase
+
+title School Management Application - Use Case Diagram
+' Generated from SPEC.md and implementation
+' Last sync: 2026-02-03
+
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Admin" as admin
+actor "Teacher" as teacher
+actor "Student" as student
+
+rectangle "School Management System" {
+  ' Authentication (POST /auth/login)
+  usecase "Login" as UC_Login
+  usecase "Logout" as UC_Logout
+  
+  ' Admin Use Cases (CRUD /users, /class-groups, /subjects)
+  usecase "Manage Users\n(CRUD /users)" as UC_ManageUsers
+  usecase "Manage Class Groups\n(CRUD /class-groups)" as UC_ManageClasses
+  usecase "Manage Subjects\n(CRUD /subjects)" as UC_ManageSubjects
+  usecase "Create Teacher Profile\n(POST /teachers)" as UC_CreateTeacher
+  usecase "Create Student Profile\n(POST /students)" as UC_CreateStudent
+  usecase "Assign Teacher to Class/Subject\n(POST /assignments)" as UC_Assignment
+  
+  ' Schedule Use Cases (GET/POST/PUT/DELETE /schedule)
+  usecase "View Schedule" as UC_ViewSchedule
+  usecase "Create Schedule Session" as UC_CreateSchedule
+  usecase "Modify Schedule Session" as UC_ModifySchedule
+  usecase "Delete Schedule Session" as UC_DeleteSchedule
+  
+  ' Grade Use Cases (POST /grades, GET /grades/*, GET /averages/*)
+  usecase "Enter Grades\n(POST /grades)" as UC_EnterGrades
+  usecase "View Grades\n(GET /grades/student/:id)" as UC_ViewGrades
+  usecase "View Class Grades\n(GET /grades/class/:id)" as UC_ViewClassGrades
+  usecase "View Averages\n(GET /averages/student/:id)" as UC_ViewAverages
+}
+
+' All actors can login/logout
+admin --> UC_Login
+teacher --> UC_Login
+student --> UC_Login
+
+admin --> UC_Logout
+teacher --> UC_Logout
+student --> UC_Logout
+
+' Admin-only use cases
+admin --> UC_ManageUsers
+admin --> UC_ManageClasses
+admin --> UC_ManageSubjects
+admin --> UC_CreateTeacher
+admin --> UC_CreateStudent
+admin --> UC_Assignment
+
+' Schedule use cases
+admin --> UC_ViewSchedule
+admin --> UC_CreateSchedule
+admin --> UC_ModifySchedule
+admin --> UC_DeleteSchedule
+
+teacher --> UC_ViewSchedule
+teacher --> UC_CreateSchedule
+teacher --> UC_ModifySchedule
+teacher --> UC_DeleteSchedule
+
+student --> UC_ViewSchedule
+
+' Grade use cases
+admin --> UC_EnterGrades
+admin --> UC_ViewGrades
+admin --> UC_ViewClassGrades
+admin --> UC_ViewAverages
+
+teacher --> UC_EnterGrades
+teacher --> UC_ViewClassGrades
+teacher --> UC_ViewAverages
+
+student --> UC_ViewGrades
+student --> UC_ViewAverages
+
+note right of UC_CreateSchedule
+  Teachers can only create
+  sessions for their own
+  assignments
+end note
+
+note right of UC_EnterGrades
+  Teachers can only grade
+  students in their
+  assigned classes/subjects
+end note
+
+note right of UC_ViewGrades
+  Students can only view
+  their own grades
+end note
+
+@enduml

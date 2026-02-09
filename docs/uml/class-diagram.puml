@@ -1,0 +1,121 @@
+@startuml class-diagram
+
+title School Management Application - Class Diagram
+' Generated from Prisma schema and SPEC.md
+' Last sync: 2026-02-03
+
+skinparam classAttributeIconSize 0
+
+enum Role <<enumeration>> {
+  ADMIN
+  TEACHER
+  STUDENT
+}
+
+enum GradeType <<enumeration>> {
+  DEVOIR
+  EXAMEN
+  TP
+  PROJET
+}
+
+class User {
+  +id: UUID
+  +firstName: String
+  +lastName: String
+  +email: String <<unique>>
+  +passwordHash: String
+  +role: Role
+  +createdAt: DateTime
+  +updatedAt: DateTime
+}
+
+class Teacher {
+  +id: UUID
+  +userId: UUID <<unique>>
+}
+
+class Student {
+  +id: UUID
+  +userId: UUID <<unique>>
+  +classGroupId: UUID
+  +studentNumber: String?
+}
+
+class ClassGroup {
+  +id: UUID
+  +name: String <<unique>>
+  +level: String?
+}
+
+class Subject {
+  +id: UUID
+  +name: String <<unique>>
+  +coefficient: Integer
+}
+
+class TeachingAssignment {
+  +id: UUID
+  +teacherId: UUID
+  +classGroupId: UUID
+  +subjectId: UUID
+  --
+  <<unique>> (teacherId, classGroupId, subjectId)
+}
+
+class ScheduleSession {
+  +id: UUID
+  +classGroupId: UUID
+  +subjectId: UUID
+  +teacherId: UUID
+  +startAt: DateTime
+  +endAt: DateTime
+  +room: String?
+  +title: String?
+}
+
+class Grade {
+  +id: UUID
+  +studentId: UUID
+  +subjectId: UUID
+  +teacherId: UUID
+  +value: Float [0..20]
+  +type: GradeType
+  +gradedAt: DateTime
+  +comment: String?
+}
+
+' Relationships
+User "1" -- "0..1" Teacher : has
+User "1" -- "0..1" Student : has
+
+Student "n" -- "1" ClassGroup : belongs to
+Teacher "1" -- "n" TeachingAssignment : has
+ClassGroup "1" -- "n" TeachingAssignment : has
+Subject "1" -- "n" TeachingAssignment : has
+
+ClassGroup "1" -- "n" ScheduleSession : has
+Subject "1" -- "n" ScheduleSession : has
+Teacher "1" -- "n" ScheduleSession : teaches
+
+Student "1" -- "n" Grade : receives
+Subject "1" -- "n" Grade : for
+Teacher "1" -- "n" Grade : gives
+
+note bottom of Grade
+  Value must be between 0 and 20
+  Teacher must have assignment
+  for student's class + subject
+end note
+
+note bottom of Student
+  A student belongs to
+  exactly one class group
+end note
+
+note bottom of TeachingAssignment
+  Unique combination of
+  teacher + class + subject
+end note
+
+@enduml

@@ -1,0 +1,87 @@
+@startuml deployment
+
+title School Management Application - Deployment Diagram
+' Matches docker-compose.yml and project structure
+' Last sync: 2026-02-03
+
+skinparam componentStyle uml2
+
+node "Client Browser" as browser {
+  component "React SPA\n(Vite)" as react {
+    component "React Router" as router
+    component "Auth Context" as authCtx
+    component "API Service\n(axios)" as apiSvc
+  }
+}
+
+node "Application Server\n(Node.js)" as appServer {
+  component "Express Server" as express {
+    component "Auth Middleware\n(JWT + bcrypt)" as authMw
+    component "Route Handlers" as routes
+    component "Zod Validation" as zod
+  }
+  
+  component "Prisma ORM" as prisma
+}
+
+node "Database Server" as dbServer {
+  database "PostgreSQL" as postgres {
+    collections "users" as usersTable
+    collections "teachers" as teachersTable
+    collections "students" as studentsTable
+    collections "class_groups" as classTable
+    collections "subjects" as subjectsTable
+    collections "teaching_assignments" as assignmentsTable
+    collections "schedule_sessions" as scheduleTable
+    collections "grades" as gradesTable
+  }
+}
+
+cloud "Development Environment" as devEnv {
+  node "Docker" as docker {
+    component "postgres:15-alpine" as dockerPg
+    component "postgres-test" as dockerPgTest
+  }
+}
+
+' Connections
+browser --> appServer : "HTTPS (REST API)"
+react --> express : "HTTP/JSON Bearer Token Auth"
+
+express --> prisma : "ORM Queries"
+prisma --> postgres : "PostgreSQL Protocol Port 5432"
+
+docker ..> dbServer : "Development Container"
+
+' Notes
+note right of authMw
+  JWT Token validation
+  Role-based access control
+end note
+
+note right of prisma
+  Type-safe database access
+  Migrations management
+end note
+
+note bottom of postgres
+  Tables:
+  - users
+  - teachers  
+  - students
+  - class_groups
+  - subjects
+  - teaching_assignments
+  - schedule_sessions
+  - grades
+end note
+
+rectangle "CI/CD Pipeline" as cicd {
+  component "GitHub Actions" as gh
+  component "Test Runner" as tests
+}
+
+cicd --> appServer : "Deploy"
+gh --> tests : "Run Tests"
+
+@enduml

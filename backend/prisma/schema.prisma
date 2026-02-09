@@ -1,0 +1,137 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  TEACHER
+  STUDENT
+}
+
+enum GradeType {
+  DEVOIR
+  EXAMEN
+  TP
+  PROJET
+}
+
+model User {
+  id           String   @id @default(uuid())
+  firstName    String
+  lastName     String
+  email        String   @unique
+  passwordHash String
+  role         Role
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  student Student?
+  teacher Teacher?
+
+  @@map("users")
+}
+
+model Student {
+  id            String  @id @default(uuid())
+  userId        String  @unique
+  classGroupId  String
+  studentNumber String?
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  classGroup ClassGroup @relation(fields: [classGroupId], references: [id])
+  grades     Grade[]
+
+  @@map("students")
+}
+
+model Teacher {
+  id     String @id @default(uuid())
+  userId String @unique
+
+  user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assignments TeachingAssignment[]
+  sessions    ScheduleSession[]
+  grades      Grade[]
+
+  @@map("teachers")
+}
+
+model ClassGroup {
+  id    String  @id @default(uuid())
+  name  String  @unique
+  level String?
+
+  students    Student[]
+  assignments TeachingAssignment[]
+  sessions    ScheduleSession[]
+
+  @@map("class_groups")
+}
+
+model Subject {
+  id          String @id @default(uuid())
+  name        String @unique
+  coefficient Int
+
+  assignments TeachingAssignment[]
+  sessions    ScheduleSession[]
+  grades      Grade[]
+
+  @@map("subjects")
+}
+
+model TeachingAssignment {
+  id           String @id @default(uuid())
+  teacherId    String
+  classGroupId String
+  subjectId    String
+
+  teacher    Teacher    @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  classGroup ClassGroup @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  subject    Subject    @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([teacherId, classGroupId, subjectId])
+  @@map("teaching_assignments")
+}
+
+model ScheduleSession {
+  id           String   @id @default(uuid())
+  classGroupId String
+  subjectId    String
+  teacherId    String
+  startAt      DateTime
+  endAt        DateTime
+  room         String?
+  title        String?
+
+  classGroup ClassGroup @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  subject    Subject    @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  teacher    Teacher    @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@map("schedule_sessions")
+}
+
+model Grade {
+  id        String    @id @default(uuid())
+  studentId String
+  subjectId String
+  teacherId String
+  value     Float
+  type      GradeType
+  gradedAt  DateTime
+  comment   String?
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  teacher Teacher @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@map("grades")
+}
